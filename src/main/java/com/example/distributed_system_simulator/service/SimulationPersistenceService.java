@@ -1,0 +1,53 @@
+package com.example.distributed_system_simulator.service;
+
+import com.example.distributed_system_simulator.model.SimulationEventEntity;
+import com.example.distributed_system_simulator.model.SimulationRun;
+import com.example.distributed_system_simulator.model.SimulationStatus;
+import com.example.distributed_system_simulator.model.Status;
+import com.example.distributed_system_simulator.repository.SimulationEventRepository;
+import com.example.distributed_system_simulator.repository.SimulationRunRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class SimulationPersistenceService {
+
+    private final SimulationRunRepository simulationRunRepository;
+    private final SimulationEventRepository simulationEventRepository;
+
+    public SimulationRun createRun() {
+        return simulationRunRepository.save(new SimulationRun());
+    }
+
+    public void markCompleted(SimulationRun run) {
+        run.setStatus(Status.COMPLETED);
+        run.setEndedAt(java.time.LocalDateTime.now());
+        simulationRunRepository.save(run);
+    }
+
+    public void markFailed(SimulationRun run) {
+        run.setStatus(Status.FAILED);
+        run.setEndedAt(java.time.LocalDateTime.now());
+        simulationRunRepository.save(run);
+    }
+
+    public void saveEvent(SimulationRun run,
+                          String service,
+                          SimulationStatus status,
+                          int retryCount,
+                          long delay) {
+        SimulationEventEntity event = SimulationEventEntity.builder()
+                .simulationRun(run)
+                .service(service)
+                .status(status)
+                .delay(delay)
+                .retryCount(retryCount)
+                .timestamp(LocalDateTime.now())
+                .build();
+
+        simulationEventRepository.save(event);
+    }
+}
