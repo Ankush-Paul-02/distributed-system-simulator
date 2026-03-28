@@ -1,6 +1,6 @@
 package com.example.distributed_system_simulator.config;
 
-import com.example.distributed_system_simulator.model.SimulationEvent;
+import com.example.distributed_system_simulator.data.dto.SimulationEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;

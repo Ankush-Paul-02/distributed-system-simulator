@@ -1,21 +1,24 @@
 package com.example.distributed_system_simulator.engine;
 
-import com.example.distributed_system_simulator.model.ServiceNode;
-import com.example.distributed_system_simulator.model.SimulationEvent;
-import com.example.distributed_system_simulator.model.SimulationRun;
-import com.example.distributed_system_simulator.model.SimulationStatus;
+import com.example.distributed_system_simulator.data.dto.Edge;
+import com.example.distributed_system_simulator.data.dto.ServiceNode;
+import com.example.distributed_system_simulator.data.dto.SimulationEvent;
+import com.example.distributed_system_simulator.data.dto.SimulationGraphRequest;
+import com.example.distributed_system_simulator.data.enums.SimulationStatus;
+import com.example.distributed_system_simulator.data.model.SimulationRun;
 import com.example.distributed_system_simulator.redis.RedisPublisher;
+import com.example.distributed_system_simulator.repository.SimulationRunRepository;
 import com.example.distributed_system_simulator.service.SimulationPersistenceService;
 import com.example.distributed_system_simulator.util.CircuitBreaker;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -32,6 +35,7 @@ public class SimulationEngine {
     private final Map<String, CircuitBreaker> circuitBreakerMap = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
     private final SimulationPersistenceService persistenceService;
+    private final SimulationRunRepository simulationRunRepository;
 
     @Value("${simulation.default-failure-rate}")
     private double defaultFailureRate;
@@ -129,11 +133,86 @@ public class SimulationEngine {
         throw new RuntimeException(node.getName() + " failed after retries");
     }
 
+    public void executeGraph(SimulationGraphRequest request) throws JsonProcessingException {
+        Map<String, ServiceNode> nodeMap = new ConcurrentHashMap<>();
+        for (ServiceNode node : request.getNodes()) {
+            nodeMap.put(node.getName(), node);
+        }
+
+        Map<String, List<String>> adjList = new HashMap<>();
+        Map<String, Integer> inDegree = new HashMap<>();
+
+        for (ServiceNode node : request.getNodes()) {
+            adjList.put(node.getName(), new ArrayList<>());
+            inDegree.put(node.getName(), 0);
+        }
+
+        for (Edge edge : request.getEdges()) {
+            adjList.get(edge.getFrom()).add(edge.getTo());
+            inDegree.put(edge.getTo(), inDegree.get(edge.getTo()) + 1);
+        }
+
+        Queue<String> queue = new LinkedList<>();
+
+        // for initial nodes (no dependencies)
+        for (String node : inDegree.keySet()) {
+            if (inDegree.get(node) == 0) {
+                queue.add(node);
+            }
+        }
+
+        SimulationRun run = persistenceService.createRun();
+        AtomicBoolean hasFailure = new AtomicBoolean(false);
+
+        while (!queue.isEmpty()) {
+            int size = queue.size();
+            List<CompletableFuture<Void>> futures = new ArrayList<>();
+            List<String> executedNodes = new ArrayList<>();
+
+            for (int i = 0; i < size; i++) {
+                String current = queue.poll();
+                executedNodes.add(current);
+
+                ServiceNode node = nodeMap.get(current);
+
+                futures.add(CompletableFuture.runAsync(() -> {
+                    try {
+                        process(node, run);
+                    } catch (Exception e) {
+                        hasFailure.set(true);
+                    }
+                }, executor));
+            }
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+
+            for (String executed : executedNodes) {
+                for (String next : adjList.get(executed)) {
+                    inDegree.put(next, inDegree.get(next) - 1);
+
+                    if (inDegree.get(next) == 0) {
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+
+        if (hasFailure.get()) {
+            persistenceService.markFailed(run);
+        } else {
+            persistenceService.markCompleted(run);
+        }
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        run.setGraphJson(objectMapper.writeValueAsString(request));
+        simulationRunRepository.save(run);
+    }
+
     private void publish(SimulationRun run,
                          String service,
                          SimulationStatus status,
                          int retryCount,
-                         long delay) {
+                         long delay
+    ) {
 
         publisher.publish(new SimulationEvent(
                 service,

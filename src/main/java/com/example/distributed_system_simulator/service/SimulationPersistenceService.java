@@ -1,9 +1,9 @@
 package com.example.distributed_system_simulator.service;
 
-import com.example.distributed_system_simulator.model.SimulationEventEntity;
-import com.example.distributed_system_simulator.model.SimulationRun;
-import com.example.distributed_system_simulator.model.SimulationStatus;
-import com.example.distributed_system_simulator.model.Status;
+import com.example.distributed_system_simulator.data.model.SimulationEventEntity;
+import com.example.distributed_system_simulator.data.model.SimulationRun;
+import com.example.distributed_system_simulator.data.enums.SimulationStatus;
+import com.example.distributed_system_simulator.data.enums.Status;
 import com.example.distributed_system_simulator.repository.SimulationEventRepository;
 import com.example.distributed_system_simulator.repository.SimulationRunRepository;
 import lombok.RequiredArgsConstructor;

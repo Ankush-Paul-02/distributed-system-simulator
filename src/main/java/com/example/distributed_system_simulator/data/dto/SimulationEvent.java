@@ -1,4 +1,4 @@
-package com.example.distributed_system_simulator.model;
+package com.example.distributed_system_simulator.data.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;

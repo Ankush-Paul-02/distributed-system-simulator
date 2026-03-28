@@ -1,6 +1,6 @@
 package com.example.distributed_system_simulator.redis;
 
-import com.example.distributed_system_simulator.model.SimulationEvent;
+import com.example.distributed_system_simulator.data.dto.SimulationEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;

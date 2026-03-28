@@ -1,5 +1,6 @@
-package com.example.distributed_system_simulator.model;
+package com.example.distributed_system_simulator.data.model;
 
+import com.example.distributed_system_simulator.data.enums.SimulationStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

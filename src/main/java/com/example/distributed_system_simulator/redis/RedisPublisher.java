@@ -1,6 +1,6 @@
 package com.example.distributed_system_simulator.redis;
 
-import com.example.distributed_system_simulator.model.SimulationEvent;
+import com.example.distributed_system_simulator.data.dto.SimulationEvent;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 

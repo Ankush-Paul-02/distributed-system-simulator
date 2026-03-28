@@ -1,5 +1,6 @@
-package com.example.distributed_system_simulator.model;
+package com.example.distributed_system_simulator.data.model;
 
+import com.example.distributed_system_simulator.data.enums.Status;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,6 +26,9 @@ public class SimulationRun {
 
     @OneToMany(mappedBy = "simulationRun", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SimulationEventEntity> events = new ArrayList<>();
+
+    @Column(columnDefinition = "TEXT")
+    private String graphJson;
 
     @PrePersist
     public void prePersist() {
