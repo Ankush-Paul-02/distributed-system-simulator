@@ -1,53 +1,19 @@
 package com.example.distributed_system_simulator.service;
 
-import com.example.distributed_system_simulator.data.model.SimulationEventEntity;
-import com.example.distributed_system_simulator.data.model.SimulationRun;
 import com.example.distributed_system_simulator.data.enums.SimulationStatus;
-import com.example.distributed_system_simulator.data.enums.Status;
-import com.example.distributed_system_simulator.repository.SimulationEventRepository;
-import com.example.distributed_system_simulator.repository.SimulationRunRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import com.example.distributed_system_simulator.data.model.SimulationRun;
 
-import java.time.LocalDateTime;
+public interface SimulationPersistenceService {
 
-@Service
-@RequiredArgsConstructor
-public class SimulationPersistenceService {
+    SimulationRun createRun();
 
-    private final SimulationRunRepository simulationRunRepository;
-    private final SimulationEventRepository simulationEventRepository;
+    void markCompleted(SimulationRun run);
 
-    public SimulationRun createRun() {
-        return simulationRunRepository.save(new SimulationRun());
-    }
+    void markFailed(SimulationRun run);
 
-    public void markCompleted(SimulationRun run) {
-        run.setStatus(Status.COMPLETED);
-        run.setEndedAt(java.time.LocalDateTime.now());
-        simulationRunRepository.save(run);
-    }
-
-    public void markFailed(SimulationRun run) {
-        run.setStatus(Status.FAILED);
-        run.setEndedAt(java.time.LocalDateTime.now());
-        simulationRunRepository.save(run);
-    }
-
-    public void saveEvent(SimulationRun run,
-                          String service,
-                          SimulationStatus status,
-                          int retryCount,
-                          long delay) {
-        SimulationEventEntity event = SimulationEventEntity.builder()
-                .simulationRun(run)
-                .service(service)
-                .status(status)
-                .delay(delay)
-                .retryCount(retryCount)
-                .timestamp(LocalDateTime.now())
-                .build();
-
-        simulationEventRepository.save(event);
-    }
+    void saveEvent(SimulationRun run,
+                   String service,
+                   SimulationStatus status,
+                   int retryCount,
+                   long delay);
 }
